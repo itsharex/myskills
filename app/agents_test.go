@@ -23,21 +23,20 @@ func (h *harness) defaults() []string {
 func TestDefaultAgents(t *testing.T) {
 	h := newHarness(t).start()
 	h.click("Agents")
-	h.want("Universal", "Claude Code", "Antigravity", filepath.FromSlash(".gemini/config/skills"))
+	h.want("Universal", "Claude Code", filepath.FromSlash(".claude/skills"))
 
-	h.click("Default for Antigravity")
-	if got := h.defaults(); !slices.Equal(got, []string{"universal", "claude-code", "antigravity"}) {
-		t.Fatalf("defaults = %v", got)
-	}
 	h.click("Default for Universal")
-	h.click("Default for Claude Code")
-	if got := h.defaults(); !slices.Equal(got, []string{"antigravity"}) {
+	if got := h.defaults(); !slices.Equal(got, []string{"claude-code"}) {
 		t.Fatalf("defaults = %v", got)
 	}
 	// The last default stays on.
-	h.click("Default for Antigravity")
-	if got := h.defaults(); !slices.Equal(got, []string{"antigravity"}) {
+	h.click("Default for Claude Code")
+	if got := h.defaults(); !slices.Equal(got, []string{"claude-code"}) {
 		t.Fatalf("defaults = %v, want the last one kept", got)
+	}
+	h.click("Default for Universal")
+	if got := h.defaults(); !slices.Equal(got, []string{"universal", "claude-code"}) {
+		t.Fatalf("defaults = %v", got)
 	}
 }
 

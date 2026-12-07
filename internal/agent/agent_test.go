@@ -97,7 +97,7 @@ func TestAllAndFind(t *testing.T) {
 	for _, a := range all {
 		ids = append(ids, a.ID)
 	}
-	if want := []string{"universal", "claude-code", "antigravity", "pi"}; !slices.Equal(ids, want) {
+	if want := []string{"universal", "claude-code", "pi"}; !slices.Equal(ids, want) {
 		t.Errorf("ids %v, want %v", ids, want)
 	}
 	// The result does not share Builtins' backing array.

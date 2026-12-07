@@ -234,7 +234,7 @@ func TestCopyKey(t *testing.T) {
 	h.press("c")
 	want := []string{
 		"Enable /work/proj agent-skills/review mode=copy agents=[] force=false",
-		"Enable /work/proj tdd mode=copy agents=[universal antigravity claude-code] force=false", // the agents it is placed for
+		"Enable /work/proj tdd mode=copy agents=[universal claude-code] force=false", // the agents it is placed for
 	}
 	if got := h.svc.called("Enable"); !slices.Equal(got, want) {
 		t.Fatalf("calls = %v, want %v", got, want)
@@ -315,8 +315,7 @@ func TestAgentsModal(t *testing.T) {
 	h := newHarness(t, libraryFixture(), projectOptions(), 120, 30)
 	h.cursorTo("tdd")
 	h.press("a")
-	// Universal and Antigravity share .agents/skills: one item.
-	h.contains("Universal, Antigravity", ".agents/skills", "Claude Code", ".claude/skills")
+	h.contains("Universal", ".agents/skills", "Claude Code", ".claude/skills")
 	h.press("down", "space", "enter")
 	if got := h.svc.called("Disable"); !slices.Equal(got, []string{"Disable /work/proj tdd agents=[claude-code] force=false"}) {
 		t.Fatalf("calls = %v", got)
@@ -326,7 +325,7 @@ func TestAgentsModal(t *testing.T) {
 	// Adding an agent to an off skill enables it there only.
 	h.cursorTo("review")
 	h.press("a", "space", "enter")
-	if got := h.svc.called("Enable"); !slices.Equal(got, []string{"Enable /work/proj agent-skills/review mode= agents=[universal antigravity] force=false"}) {
+	if got := h.svc.called("Enable"); !slices.Equal(got, []string{"Enable /work/proj agent-skills/review mode= agents=[universal] force=false"}) {
 		t.Fatalf("calls = %v", got)
 	}
 }
@@ -334,17 +333,17 @@ func TestAgentsModal(t *testing.T) {
 func TestDefaultAgentsModal(t *testing.T) {
 	h := newHarness(t, libraryFixture(), projectOptions(), 120, 30)
 	h.press("A")
-	h.contains("Default agents", "[✓] Universal", "[✓] Claude Code", "[ ] Antigravity")
+	h.contains("Default agents", "[✓] Universal", "[✓] Claude Code")
 	h.press("space", "down", "space", "enter")
 	h.contains("Choose at least one agent.")
 	if len(h.svc.called("SetDefaultAgents")) != 0 {
 		t.Fatal("an empty default list must not be saved")
 	}
-	h.press("down", "space", "enter")
-	if got := h.svc.called("SetDefaultAgents"); !slices.Equal(got, []string{"SetDefaultAgents [antigravity]"}) {
+	h.press("space", "enter")
+	if got := h.svc.called("SetDefaultAgents"); !slices.Equal(got, []string{"SetDefaultAgents [claude-code]"}) {
 		t.Fatalf("calls = %v", got)
 	}
-	h.contains("✓ Default agents: Antigravity")
+	h.contains("✓ Default agents: Claude Code")
 }
 
 func TestRemoveLinkedEntry(t *testing.T) {
@@ -626,11 +625,11 @@ func TestBrokenLinkBesideSkillOfTheSameName(t *testing.T) {
 
 func TestAgentsGroupByResolvedDir(t *testing.T) {
 	f := libraryFixture()
-	// .claude → .agents: one directory, and one placement, for all three.
-	f.dirs[project] = []core.AgentDir{{Path: "/work/proj/.agents/skills", Agents: []string{"universal", "antigravity", "claude-code"}}}
+	// .claude → .agents: one directory, and one placement, for both.
+	f.dirs[project] = []core.AgentDir{{Path: "/work/proj/.agents/skills", Agents: []string{"universal", "claude-code"}}}
 	st := f.status[project]
 	st.Enablements[1].Placements = []core.Placement{
-		{Path: "/work/proj/.agents/skills/tdd", Name: "tdd", Agents: []string{"universal", "antigravity", "claude-code"}, Kind: core.KindLink, Skill: "tdd"},
+		{Path: "/work/proj/.agents/skills/tdd", Name: "tdd", Agents: []string{"universal", "claude-code"}, Kind: core.KindLink, Skill: "tdd"},
 	}
 	f.status[project] = st
 	h := newHarness(t, f, projectOptions(), 120, 30)
@@ -639,9 +638,9 @@ func TestAgentsGroupByResolvedDir(t *testing.T) {
 	if n := len(h.a.modal.items); n != 1 {
 		t.Fatalf("%d items, want one shared directory", n)
 	}
-	h.contains("[✓] Universal, Antigravity, Claude Code", ".agents/skills")
+	h.contains("[✓] Universal, Claude Code", ".agents/skills")
 	h.press("space", "enter")
-	if got := f.called("Disable"); !slices.Equal(got, []string{"Disable /work/proj tdd agents=[universal antigravity claude-code] force=false"}) {
+	if got := f.called("Disable"); !slices.Equal(got, []string{"Disable /work/proj tdd agents=[universal claude-code] force=false"}) {
 		t.Fatalf("calls = %v", got)
 	}
 }
@@ -650,11 +649,11 @@ func TestAddingAgentsNeverConfirms(t *testing.T) {
 	f := libraryFixture() // notes: a modified copy for Claude Code only
 	h := newHarness(t, f, projectOptions(), 120, 30)
 	h.cursorTo("notes")
-	h.press("a", "space", "enter") // check Universal, Antigravity
+	h.press("a", "space", "enter") // check Universal
 	if h.a.modal != nil {
 		t.Fatalf("adding agents asked: %s", stripView(h.a.View().Content))
 	}
-	if got := f.called("Enable"); !slices.Equal(got, []string{"Enable /work/proj notes mode= agents=[universal antigravity] force=false"}) {
+	if got := f.called("Enable"); !slices.Equal(got, []string{"Enable /work/proj notes mode= agents=[universal] force=false"}) {
 		t.Fatalf("calls = %v", got)
 	}
 }
@@ -664,18 +663,18 @@ func TestRemovingAgentsConfirmsOnlyTheirCopies(t *testing.T) {
 	st := f.status[project]
 	st.Enablements[0].Missing = nil
 	st.Enablements[0].Placements = []core.Placement{
-		{Path: "/work/proj/.agents/skills/notes", Name: "notes", Agents: []string{"universal", "antigravity"}, Kind: core.KindCopy, Skill: "notes", Modified: true},
+		{Path: "/work/proj/.agents/skills/notes", Name: "notes", Agents: []string{"universal"}, Kind: core.KindCopy, Skill: "notes", Modified: true},
 		{Path: "/work/proj/.claude/skills/notes", Name: "notes", Agents: []string{"claude-code"}, Kind: core.KindCopy, Skill: "notes", Modified: true},
 	}
 	f.status[project] = st
 	h := newHarness(t, f, projectOptions(), 120, 30)
 	h.cursorTo("notes")
-	h.press("a", "space", "enter") // uncheck Universal, Antigravity
+	h.press("a", "space", "enter") // uncheck Universal
 	if m := h.a.modal; m == nil || m.title != "Discard local changes?" || !strings.Contains(m.body, ".agents/skills/notes") || strings.Contains(m.body, ".claude/skills/notes") {
 		t.Fatalf("modal = %+v", m)
 	}
 	h.press("y")
-	if got := f.called("Disable"); !slices.Equal(got, []string{"Disable /work/proj notes agents=[universal antigravity] force=true"}) {
+	if got := f.called("Disable"); !slices.Equal(got, []string{"Disable /work/proj notes agents=[universal] force=true"}) {
 		t.Fatalf("calls = %v", got)
 	}
 }

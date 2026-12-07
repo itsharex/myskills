@@ -450,7 +450,7 @@ func libraryFixture() *fakeService {
 				{Path: "/work/proj/.claude/skills/notes", Name: "notes", Agents: []string{"claude-code"}, Kind: core.KindCopy, Skill: "notes", Modified: true},
 			}, Missing: []string{"universal"}},
 			{Skill: "tdd", Name: "tdd", Mode: core.Link, Placements: []core.Placement{
-				{Path: "/work/proj/.agents/skills/tdd", Name: "tdd", Agents: []string{"universal", "antigravity"}, Kind: core.KindLink, Skill: "tdd"},
+				{Path: "/work/proj/.agents/skills/tdd", Name: "tdd", Agents: []string{"universal"}, Kind: core.KindLink, Skill: "tdd"},
 				{Path: "/work/proj/.claude/skills/tdd", Name: "tdd", Agents: []string{"claude-code"}, Kind: core.KindLink, Skill: "tdd"},
 			}},
 		},
@@ -464,13 +464,12 @@ func libraryFixture() *fakeService {
 	}}
 	f.usage = map[string][]core.Scope{"tdd": {project}, "agent-skills/review": {core.Global}}
 	f.dirs[project] = []core.AgentDir{
-		{Path: "/work/proj/.agents/skills", Agents: []string{"universal", "antigravity"}},
+		{Path: "/work/proj/.agents/skills", Agents: []string{"universal"}},
 		{Path: "/work/proj/.claude/skills", Agents: []string{"claude-code"}},
 	}
 	f.dirs[core.Global] = []core.AgentDir{
 		{Path: "/home/.agents/skills", Agents: []string{"universal"}},
 		{Path: "/home/.claude/skills", Agents: []string{"claude-code"}},
-		{Path: "/home/.gemini/config/skills", Agents: []string{"antigravity"}},
 	}
 	return f
 }

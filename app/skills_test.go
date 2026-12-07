@@ -164,13 +164,13 @@ func TestAgentsMenu(t *testing.T) {
 	h.enable(proj, "review", core.EnableOptions{Agents: []string{"universal"}})
 	h.start()
 
-	h.click("Universal, Antigravity")
+	h.click("Universal")
 	h.click("Claude Code")
 	e := h.status(proj).Enablements[0]
 	if len(e.Placements) != 2 {
 		t.Fatalf("placements = %+v, want two", e.Placements)
 	}
-	h.click("Universal, Antigravity")
+	h.click("Universal")
 	if e := h.status(proj).Enablements[0]; len(e.Placements) != 1 || !slices.Contains(e.Placements[0].Agents, "claude-code") {
 		t.Fatalf("placements = %+v, want Claude Code's", e.Placements)
 	}

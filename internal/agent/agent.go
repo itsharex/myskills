@@ -31,7 +31,6 @@ type Agent struct {
 var Builtins = []Agent{
 	{ID: "universal", Name: "Universal", Project: ".agents/skills", Global: "~/.agents/skills"},
 	{ID: "claude-code", Name: "Claude Code", Project: ".claude/skills", Global: "~/.claude/skills", GlobalEnv: "CLAUDE_CONFIG_DIR"},
-	{ID: "antigravity", Name: "Antigravity", Project: ".agents/skills", Global: "~/.gemini/config/skills"},
 }
 
 // DefaultIDs are the default agents when the config does not set any.

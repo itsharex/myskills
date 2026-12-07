@@ -405,7 +405,7 @@ func TestEnableDisableLink(t *testing.T) {
 
 	r := e.ok(proj, "enable", "tdd")
 	contains(t, r.out,
-		filepath.FromSlash("✓ linked tdd → .agents/skills/tdd (Universal, Antigravity)"),
+		filepath.FromSlash("✓ linked tdd → .agents/skills/tdd (Universal)"),
 		filepath.FromSlash("✓ linked tdd → .claude/skills/tdd (Claude Code)"))
 	for _, p := range []string{".agents/skills/tdd", ".claude/skills/tdd"} {
 		if !isLink(t, filepath.Join(proj, p)) {
@@ -414,10 +414,10 @@ func TestEnableDisableLink(t *testing.T) {
 	}
 
 	r = e.ok(proj, "enable", "tdd")
-	contains(t, r.out, filepath.FromSlash("✓ tdd already linked → .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, filepath.FromSlash("✓ tdd already linked → .agents/skills/tdd (Universal)"))
 
 	r = e.ok(proj, "status")
-	contains(t, r.out, "Project "+proj, "  tdd  link  Universal, Antigravity, Claude Code", "Global\n  nothing enabled")
+	contains(t, r.out, "Project "+proj, "  tdd  link  Universal, Claude Code", "Global\n  nothing enabled")
 
 	r = e.ok(proj, "disable", "tdd", "-a", "claude-code")
 	contains(t, r.out, filepath.FromSlash("✓ unlinked tdd from .claude/skills/tdd (Claude Code)"))
@@ -425,16 +425,16 @@ func TestEnableDisableLink(t *testing.T) {
 		t.Error("disable -a removed the wrong placements")
 	}
 	r = e.ok(proj, "status")
-	contains(t, r.out, "tdd  link  Universal, Antigravity  partial")
+	contains(t, r.out, "tdd  link  Universal  partial")
 
 	r = e.ok(proj, "disable", "tdd")
-	contains(t, r.out, filepath.FromSlash("✓ unlinked tdd from .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, filepath.FromSlash("✓ unlinked tdd from .agents/skills/tdd (Universal)"))
 	r = e.ok(proj, "disable", "tdd")
 	contains(t, r.out, "! tdd is not enabled in "+proj)
 
 	// -C picks the project from another directory.
 	r = e.ok(e.home, "enable", "-C", filepath.Join(proj, ".agents"), "tdd", "-a", "universal")
-	contains(t, r.out, filepath.FromSlash("✓ linked tdd → .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, filepath.FromSlash("✓ linked tdd → .agents/skills/tdd (Universal)"))
 }
 
 func TestEnableCopyAndModified(t *testing.T) {
@@ -444,7 +444,7 @@ func TestEnableCopyAndModified(t *testing.T) {
 	proj := e.project()
 
 	r := e.ok(proj, "enable", "tdd", "--copy", "-a", "universal")
-	contains(t, r.out, filepath.FromSlash("✓ copied tdd → .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, filepath.FromSlash("✓ copied tdd → .agents/skills/tdd (Universal)"))
 	copyDir := filepath.Join(proj, ".agents/skills/tdd")
 	if isLink(t, copyDir) || !exists(filepath.Join(copyDir, "SKILL.md")) {
 		t.Fatal("not copied")
@@ -452,7 +452,7 @@ func TestEnableCopyAndModified(t *testing.T) {
 
 	writeFile(t, filepath.Join(copyDir, "notes.md"), "mine")
 	r = e.ok(proj, "status")
-	contains(t, r.out, "tdd  copy  Universal, Antigravity  modified, partial")
+	contains(t, r.out, "tdd  copy  Universal  modified, partial")
 
 	r = e.fails(proj, "enable", "tdd", "--link", "-a", "universal")
 	contains(t, r.err, "✗ ", "local changes", "Use --force to discard the local changes.")
@@ -463,7 +463,7 @@ func TestEnableCopyAndModified(t *testing.T) {
 	}
 
 	r = e.ok(proj, "disable", "tdd", "--force")
-	contains(t, r.out, filepath.FromSlash("✓ removed tdd from .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, filepath.FromSlash("✓ removed tdd from .agents/skills/tdd (Universal)"))
 
 	r = e.fails(proj, "enable", "tdd", "--link", "--copy")
 	contains(t, r.err, "--link and --copy can't be used together")
@@ -534,7 +534,7 @@ func TestStatusJSON(t *testing.T) {
 		t.Fatalf("status JSON = %s", r.out)
 	}
 	en := got.Project.Enablements[0]
-	if en.Skill != "tdd" || en.Mode != "copy" || len(en.Placements) != 2 || strings.Join(en.Agents, ",") != "universal,antigravity,claude-code" {
+	if en.Skill != "tdd" || en.Mode != "copy" || len(en.Placements) != 2 || strings.Join(en.Agents, ",") != "universal,claude-code" {
 		t.Errorf("enablement = %+v", en)
 	}
 	if len(got.Project.Others) != 1 || got.Project.Others[0].Kind != "other" || got.Project.Others[0].Name != "mine" {
@@ -677,7 +677,7 @@ func TestCheckAndUpdate(t *testing.T) {
 	}
 
 	r = e.ok(proj, "update")
-	contains(t, r.out, "✓ updated tdd (", filepath.FromSlash("✓ refreshed tdd → .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, "✓ updated tdd (", filepath.FromSlash("✓ refreshed tdd → .agents/skills/tdd (Universal)"))
 	body, err := os.ReadFile(filepath.Join(proj, ".agents/skills/tdd/SKILL.md"))
 	if err != nil || !strings.Contains(string(body), "new body") {
 		t.Errorf("copy not refreshed: %s %v", body, err)
@@ -714,7 +714,7 @@ func TestUpdateSkipsModifiedCopy(t *testing.T) {
 		t.Errorf("skipped copy reported as fine:\n%s", r.out)
 	}
 	r = e.ok(proj, "update", "--force")
-	contains(t, r.out, filepath.FromSlash("✓ refreshed tdd → .agents/skills/tdd (Universal, Antigravity)"))
+	contains(t, r.out, filepath.FromSlash("✓ refreshed tdd → .agents/skills/tdd (Universal)"))
 }
 
 // cancelWriter cancels a context once text is written, like a Ctrl-C right
@@ -815,7 +815,7 @@ func TestProgressIsSanitized(t *testing.T) {
 func TestAgents(t *testing.T) {
 	e := newEnv(t)
 	r := e.ok(e.home, "agents")
-	contains(t, r.out, "ID", "PROJECT DIR", "✓  universal    Universal    .agents/skills", filepath.FromSlash("~/.claude/skills"), "antigravity")
+	contains(t, r.out, "ID", "PROJECT DIR", "✓  universal    Universal    .agents/skills", filepath.FromSlash("~/.claude/skills"))
 
 	piDir := filepath.Join(e.home, ".pi", "skills")
 	r = e.ok(e.home, "agents", "add", "pi", "--name", "Pi", "--global", piDir)

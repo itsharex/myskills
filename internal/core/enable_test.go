@@ -32,9 +32,7 @@ func TestEnableLinkInGitProject(t *testing.T) {
 		t.Fatalf("result = %+v", res)
 	}
 	for i, c := range res.Changes {
-		// Every agent using a directory is reported, also the ones not
-		// requested: Antigravity shares .agents/skills with Universal.
-		wantAgents := [][]string{{"universal", "antigravity"}, {"claude-code"}}[i]
+		wantAgents := [][]string{{"universal"}, {"claude-code"}}[i]
 		if c.Action != Linked || c.Mode != Link || !slices.Equal(c.Agents, wantAgents) || c.Warning != "" {
 			t.Errorf("change %+v", c)
 		}
@@ -61,10 +59,10 @@ func TestEnableLinkInGitProject(t *testing.T) {
 	if en.Skill != "alpha" || en.Name != "alpha" || en.Mode != Link || len(en.Missing) != 0 || len(en.Placements) != 2 {
 		t.Errorf("enablement = %+v", en)
 	}
-	if !slices.Equal(en.Agents(), []string{"universal", "antigravity", "claude-code"}) || en.Outdated() || en.Modified() {
+	if !slices.Equal(en.Agents(), []string{"universal", "claude-code"}) || en.Outdated() || en.Modified() {
 		t.Errorf("agents = %v, outdated = %v, modified = %v", en.Agents(), en.Outdated(), en.Modified())
 	}
-	if p := en.Placements[0]; p.Kind != KindLink || !slices.Equal(p.Agents, []string{"universal", "antigravity"}) {
+	if p := en.Placements[0]; p.Kind != KindLink || !slices.Equal(p.Agents, []string{"universal"}) {
 		t.Errorf("placement = %+v", p)
 	}
 
@@ -367,19 +365,19 @@ func TestParentSymlinkedAgentDirs(t *testing.T) {
 
 	res := e.enable(sc, "alpha", EnableOptions{})
 	place := filepath.Join(sc.Root, ".agents", "skills", "alpha")
-	if len(res.Changes) != 1 || res.Changes[0].Path != place || !slices.Equal(res.Changes[0].Agents, []string{"universal", "claude-code", "antigravity"}) {
+	if len(res.Changes) != 1 || res.Changes[0].Path != place || !slices.Equal(res.Changes[0].Agents, []string{"universal", "claude-code"}) {
 		t.Fatalf("changes = %+v", res.Changes)
 	}
 	st := e.status(sc)
 	if len(st.Enablements) != 1 || len(st.Enablements[0].Missing) != 0 || len(st.Enablements[0].Placements) != 1 {
 		t.Fatalf("status = %+v", st)
 	}
-	if got := st.Enablements[0].Placements[0].Agents; !slices.Equal(got, []string{"universal", "claude-code", "antigravity"}) {
+	if got := st.Enablements[0].Placements[0].Agents; !slices.Equal(got, []string{"universal", "claude-code"}) {
 		t.Errorf("agents = %v", got)
 	}
 	dirs, err := e.svc.AgentDirs(sc)
 	if err != nil || len(dirs) != 1 || dirs[0].Path != filepath.Join(sc.Root, ".agents", "skills") ||
-		!slices.Equal(dirs[0].Agents, []string{"universal", "claude-code", "antigravity"}) {
+		!slices.Equal(dirs[0].Agents, []string{"universal", "claude-code"}) {
 		t.Errorf("AgentDirs = %+v, %v", dirs, err)
 	}
 	// Excluded under .claude too: Git for Windows walks into the junction.
@@ -408,7 +406,7 @@ func TestParentSymlinkedAgentDirMissing(t *testing.T) {
 	// .claude points at .agents, which does not exist yet.
 	symlink(t, ".agents", filepath.Join(sc.Root, ".claude"))
 	res := e.enable(sc, "alpha", EnableOptions{})
-	if len(res.Changes) != 1 || !slices.Equal(res.Changes[0].Agents, []string{"universal", "claude-code", "antigravity"}) ||
+	if len(res.Changes) != 1 || !slices.Equal(res.Changes[0].Agents, []string{"universal", "claude-code"}) ||
 		!isSymlink(filepath.Join(sc.Root, ".agents", "skills", "alpha")) {
 		t.Fatalf("changes = %+v", res.Changes)
 	}
@@ -738,6 +736,9 @@ func TestEnableAgentResolution(t *testing.T) {
 	if err := e.svc.AddAgent(agent.Agent{ID: "pi", Global: "~/.pi/skills"}); err != nil {
 		t.Fatal(err)
 	}
+	if err := e.svc.AddAgent(agent.Agent{ID: "shared", Project: ".agents/skills", Global: "~/.shared/skills"}); err != nil {
+		t.Fatal(err)
+	}
 
 	_, err := e.svc.Enable(sc, e.skill("alpha"), EnableOptions{Agents: []string{"nope"}})
 	wantErr(t, err, ErrNotFound, "nope")
@@ -750,12 +751,12 @@ func TestEnableAgentResolution(t *testing.T) {
 		t.Error("mode mixed accepted")
 	}
 
-	// Defaults without a dir for the scope are skipped.
-	if err := e.svc.SetDefaultAgents([]string{"pi", "universal", "antigravity"}); err != nil {
+	// Defaults without a dir for the scope are skipped; agents sharing a dir are deduplicated and all reported.
+	if err := e.svc.SetDefaultAgents([]string{"pi", "universal", "shared"}); err != nil {
 		t.Fatal(err)
 	}
 	res := e.enable(sc, "alpha", EnableOptions{})
-	if len(res.Changes) != 1 || !slices.Equal(res.Changes[0].Agents, []string{"universal", "antigravity"}) {
+	if len(res.Changes) != 1 || !slices.Equal(res.Changes[0].Agents, []string{"universal", "shared"}) {
 		t.Errorf("changes = %+v", res.Changes)
 	}
 	res = e.enable(Global, "alpha", EnableOptions{})

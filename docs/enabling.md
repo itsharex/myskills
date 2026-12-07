@@ -8,13 +8,12 @@ How library skills are placed into agent skill directories, kept consistent, and
 |---|---|---|---|
 | `universal` | Universal | `.agents/skills` | `~/.agents/skills` |
 | `claude-code` | Claude Code | `.claude/skills` | `$CLAUDE_CONFIG_DIR/skills`, default `~/.claude/skills` |
-| `antigravity` | Antigravity | `.agents/skills` | `~/.gemini/config/skills` |
 
-`.agents/skills` is read by Codex and Antigravity (per their official docs), and per their own docs by Cursor, Gemini CLI, Copilot, Amp, Goose and OpenCode. Claude Code reads only `.claude/skills`. Any other agent is a custom agent (`storage.md`). The order of the agents is the order of display and of deduplication.
+`.agents/skills` (and `~/.agents/skills`) is read by Codex, Cursor, Gemini CLI, Antigravity (App and CLI), Copilot, Amp, Goose and OpenCode. Claude Code reads only `.claude/skills` (and `~/.claude/skills`). Any other agent is a custom agent (`storage.md`). The order of the agents is the order of display and of deduplication.
 
 **Targets.** The agents of an enablement are the `-a` ones or, without `-a`, the configured defaults. An `-a` agent that has no directory for the scope is an error; a default agent without one is skipped. Directories are deduplicated by resolved path, with parent symlinks resolved (`.claude/skills` → `.agents/skills`), and the first agent wins. No target directory left is an error.
 
-A placement belongs to every known agent whose directory resolves to its directory. Results of enable, disable and copy refreshes list all of those agents, in agent order: a link made in `.agents/skills` for Universal is reported for Universal and Antigravity. For the same reason, the per-skill agent choices in the TUI and the desktop app show agents that share a directory as one item.
+A placement belongs to every known agent whose directory resolves to its directory. Results of enable, disable and copy refreshes list all of those agents, in agent order: when a custom agent shares `.agents/skills` with Universal (or when `.claude/skills` symlinks to `.agents/skills`), a link made there is reported for every matching agent. For the same reason, the per-skill agent choices in the TUI and the desktop app show agents that share a directory as one item.
 
 **Removing a custom agent** first removes its link placements, globally and in every known project. Its copies stay as unmanaged files. Placements in a directory it shares with another agent stay managed.
 
